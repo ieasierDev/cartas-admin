@@ -1,12 +1,12 @@
 // Re-exporta os valores de runtime do `cartas-shared` via namespace import.
 //
-// Motivo: o dist do cartas-shared é CommonJS e usa o helper `__exportStar`
-// do TypeScript para re-exportar os módulos; o Rollup (vite build) não
-// consegue resolver named imports (`import { loginSchema } from
-// 'cartas-shared'`) a partir dele e falha com "is not exported". O import
-// por namespace (`import * as`) funciona, porque o objeto de exports do
-// CJS é usado inteiro em runtime. Os TIPOS continuam sendo importados
-// direto de 'cartas-shared' (apagados em compilação, sem problema).
+// O `cartas-shared` agora tem build dual (CJS em `dist/`, ESM em
+// `dist-esm/`, com `exports` mapeando `import`→ESM e `require`→CJS), então
+// o Vite resolve o ESM e o bundle não contém `require` — foi isso que
+// corrigiu a tela branca do admin (o bundle antigo, só-CJS, deixava
+// `require("./types")` etc. no código do navegador). O import por namespace
+// (`import * as`) é mantido por simplicidade. Os TIPOS continuam sendo
+// importados direto de 'cartas-shared' (apagados em compilação, sem problema).
 import * as shared from 'cartas-shared';
 
 export const loginSchema = shared.loginSchema;

@@ -1,0 +1,378 @@
+import { z } from 'zod';
+/**
+ * Schema para criação de carta.
+ * Campos obrigatórios: title, theme, recipientName, recipientRelation, sentiment, tone,
+ * writingMode, deliveryMode, cardId.
+ * Opcionais: stampId, content, scheduledFor, address (obrigatório se deliveryMode === 'printed' ou 'manual').
+ */
+export declare const letterCreateSchema: z.ZodObject<{
+    title: z.ZodString;
+    theme: z.ZodString;
+    recipientName: z.ZodString;
+    recipientRelation: z.ZodString;
+    sentiment: z.ZodEnum<["amor", "carinho", "alegria", "calma", "esperanca", "paz", "luto", "entusiasmo", "admiracao", "aconchego"]>;
+    tone: z.ZodString;
+    writingMode: z.ZodEnum<["ai", "hybrid", "authorial"]>;
+    deliveryMode: z.ZodEnum<["digital", "printed", "manual"]>;
+    cardId: z.ZodString;
+    stampId: z.ZodOptional<z.ZodString>;
+    /**
+     * Identidade do remetente (§3.2.1 do plano): por carta.
+     * isAnonymous=false (padrão) → o nome do remetente aparece no cartão, envelope e e-mail.
+     * isAnonymous=true → o destinatário não vê quem enviou; senderName fica nulo.
+     * O remetente real fica registrado internamente e visível só para a equipe/admin.
+     */
+    isAnonymous: z.ZodDefault<z.ZodBoolean>;
+    senderName: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+    content: z.ZodOptional<z.ZodString>;
+    scheduledFor: z.ZodOptional<z.ZodDate>;
+    address: z.ZodOptional<z.ZodObject<{
+        street: z.ZodString;
+        number: z.ZodString;
+        complement: z.ZodOptional<z.ZodString>;
+        city: z.ZodString;
+        state: z.ZodString;
+        zipCode: z.ZodString;
+        country: z.ZodDefault<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        country: string;
+        complement?: string | undefined;
+    }, {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        complement?: string | undefined;
+        country?: string | undefined;
+    }>>;
+}, "strip", z.ZodTypeAny, {
+    title: string;
+    theme: string;
+    recipientName: string;
+    recipientRelation: string;
+    sentiment: "amor" | "carinho" | "alegria" | "calma" | "esperanca" | "paz" | "luto" | "entusiasmo" | "admiracao" | "aconchego";
+    tone: string;
+    writingMode: "ai" | "hybrid" | "authorial";
+    deliveryMode: "digital" | "printed" | "manual";
+    cardId: string;
+    isAnonymous: boolean;
+    stampId?: string | undefined;
+    senderName?: string | null | undefined;
+    content?: string | undefined;
+    scheduledFor?: Date | undefined;
+    address?: {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        country: string;
+        complement?: string | undefined;
+    } | undefined;
+}, {
+    title: string;
+    theme: string;
+    recipientName: string;
+    recipientRelation: string;
+    sentiment: "amor" | "carinho" | "alegria" | "calma" | "esperanca" | "paz" | "luto" | "entusiasmo" | "admiracao" | "aconchego";
+    tone: string;
+    writingMode: "ai" | "hybrid" | "authorial";
+    deliveryMode: "digital" | "printed" | "manual";
+    cardId: string;
+    stampId?: string | undefined;
+    isAnonymous?: boolean | undefined;
+    senderName?: string | null | undefined;
+    content?: string | undefined;
+    scheduledFor?: Date | undefined;
+    address?: {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        complement?: string | undefined;
+        country?: string | undefined;
+    } | undefined;
+}>;
+/**
+ * Schema para atualização parcial de carta (todos os campos opcionais).
+ */
+export declare const letterUpdateSchema: z.ZodObject<{
+    title: z.ZodOptional<z.ZodString>;
+    theme: z.ZodOptional<z.ZodString>;
+    recipientName: z.ZodOptional<z.ZodString>;
+    recipientRelation: z.ZodOptional<z.ZodString>;
+    sentiment: z.ZodOptional<z.ZodEnum<["amor", "carinho", "alegria", "calma", "esperanca", "paz", "luto", "entusiasmo", "admiracao", "aconchego"]>>;
+    tone: z.ZodOptional<z.ZodString>;
+    writingMode: z.ZodOptional<z.ZodEnum<["ai", "hybrid", "authorial"]>>;
+    deliveryMode: z.ZodOptional<z.ZodEnum<["digital", "printed", "manual"]>>;
+    cardId: z.ZodOptional<z.ZodString>;
+    stampId: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+    isAnonymous: z.ZodOptional<z.ZodDefault<z.ZodBoolean>>;
+    senderName: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+    content: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+    scheduledFor: z.ZodOptional<z.ZodOptional<z.ZodDate>>;
+    address: z.ZodOptional<z.ZodOptional<z.ZodObject<{
+        street: z.ZodString;
+        number: z.ZodString;
+        complement: z.ZodOptional<z.ZodString>;
+        city: z.ZodString;
+        state: z.ZodString;
+        zipCode: z.ZodString;
+        country: z.ZodDefault<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        country: string;
+        complement?: string | undefined;
+    }, {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        complement?: string | undefined;
+        country?: string | undefined;
+    }>>>;
+}, "strip", z.ZodTypeAny, {
+    title?: string | undefined;
+    theme?: string | undefined;
+    recipientName?: string | undefined;
+    recipientRelation?: string | undefined;
+    sentiment?: "amor" | "carinho" | "alegria" | "calma" | "esperanca" | "paz" | "luto" | "entusiasmo" | "admiracao" | "aconchego" | undefined;
+    tone?: string | undefined;
+    writingMode?: "ai" | "hybrid" | "authorial" | undefined;
+    deliveryMode?: "digital" | "printed" | "manual" | undefined;
+    cardId?: string | undefined;
+    stampId?: string | undefined;
+    isAnonymous?: boolean | undefined;
+    senderName?: string | null | undefined;
+    content?: string | undefined;
+    scheduledFor?: Date | undefined;
+    address?: {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        country: string;
+        complement?: string | undefined;
+    } | undefined;
+}, {
+    title?: string | undefined;
+    theme?: string | undefined;
+    recipientName?: string | undefined;
+    recipientRelation?: string | undefined;
+    sentiment?: "amor" | "carinho" | "alegria" | "calma" | "esperanca" | "paz" | "luto" | "entusiasmo" | "admiracao" | "aconchego" | undefined;
+    tone?: string | undefined;
+    writingMode?: "ai" | "hybrid" | "authorial" | undefined;
+    deliveryMode?: "digital" | "printed" | "manual" | undefined;
+    cardId?: string | undefined;
+    stampId?: string | undefined;
+    isAnonymous?: boolean | undefined;
+    senderName?: string | null | undefined;
+    content?: string | undefined;
+    scheduledFor?: Date | undefined;
+    address?: {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        complement?: string | undefined;
+        country?: string | undefined;
+    } | undefined;
+}>;
+/**
+ * Schema para criação de pedido.
+ * items: array de itens (carta ou produto).
+ * deliveryAddress: obrigatório se houver item com deliveryMode printed/manual.
+ */
+export declare const orderCreateSchema: z.ZodObject<{
+    items: z.ZodArray<z.ZodObject<{
+        type: z.ZodEnum<["letter", "product"]>;
+        refId: z.ZodString;
+        quantity: z.ZodNumber;
+    }, "strip", z.ZodTypeAny, {
+        type: "letter" | "product";
+        refId: string;
+        quantity: number;
+    }, {
+        type: "letter" | "product";
+        refId: string;
+        quantity: number;
+    }>, "many">;
+    deliveryAddress: z.ZodOptional<z.ZodObject<{
+        street: z.ZodString;
+        number: z.ZodString;
+        complement: z.ZodOptional<z.ZodString>;
+        city: z.ZodString;
+        state: z.ZodString;
+        zipCode: z.ZodString;
+        country: z.ZodDefault<z.ZodString>;
+    }, "strip", z.ZodTypeAny, {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        country: string;
+        complement?: string | undefined;
+    }, {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        complement?: string | undefined;
+        country?: string | undefined;
+    }>>;
+}, "strip", z.ZodTypeAny, {
+    items: {
+        type: "letter" | "product";
+        refId: string;
+        quantity: number;
+    }[];
+    deliveryAddress?: {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        country: string;
+        complement?: string | undefined;
+    } | undefined;
+}, {
+    items: {
+        type: "letter" | "product";
+        refId: string;
+        quantity: number;
+    }[];
+    deliveryAddress?: {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        complement?: string | undefined;
+        country?: string | undefined;
+    } | undefined;
+}>;
+/**
+ * Schema para criação de produto físico.
+ */
+export declare const productCreateSchema: z.ZodObject<{
+    name: z.ZodString;
+    description: z.ZodString;
+    priceCents: z.ZodNumber;
+    stock: z.ZodNumber;
+    minStock: z.ZodNumber;
+    imageUrl: z.ZodUnion<[z.ZodOptional<z.ZodString>, z.ZodLiteral<"">]>;
+    category: z.ZodEnum<["organizador", "caixa_correio", "papelaria", "album", "selo", "outros"]>;
+    isActive: z.ZodDefault<z.ZodBoolean>;
+}, "strip", z.ZodTypeAny, {
+    name: string;
+    description: string;
+    priceCents: number;
+    stock: number;
+    minStock: number;
+    category: "organizador" | "caixa_correio" | "papelaria" | "album" | "selo" | "outros";
+    isActive: boolean;
+    imageUrl?: string | undefined;
+}, {
+    name: string;
+    description: string;
+    priceCents: number;
+    stock: number;
+    minStock: number;
+    category: "organizador" | "caixa_correio" | "papelaria" | "album" | "selo" | "outros";
+    imageUrl?: string | undefined;
+    isActive?: boolean | undefined;
+}>;
+/**
+ * Schema para criação de post do blog.
+ */
+export declare const blogPostCreateSchema: z.ZodObject<{
+    slug: z.ZodString;
+    title: z.ZodString;
+    excerpt: z.ZodString;
+    content: z.ZodString;
+    coverImageUrl: z.ZodUnion<[z.ZodOptional<z.ZodString>, z.ZodLiteral<"">]>;
+    published: z.ZodDefault<z.ZodBoolean>;
+}, "strip", z.ZodTypeAny, {
+    title: string;
+    content: string;
+    slug: string;
+    excerpt: string;
+    published: boolean;
+    coverImageUrl?: string | undefined;
+}, {
+    title: string;
+    content: string;
+    slug: string;
+    excerpt: string;
+    coverImageUrl?: string | undefined;
+    published?: boolean | undefined;
+}>;
+/**
+ * Schema de registro de usuário.
+ */
+export declare const registerSchema: z.ZodObject<{
+    name: z.ZodString;
+    email: z.ZodString;
+    password: z.ZodString;
+}, "strip", z.ZodTypeAny, {
+    name: string;
+    email: string;
+    password: string;
+}, {
+    name: string;
+    email: string;
+    password: string;
+}>;
+/**
+ * Schema de login.
+ */
+export declare const loginSchema: z.ZodObject<{
+    email: z.ZodString;
+    password: z.ZodString;
+}, "strip", z.ZodTypeAny, {
+    email: string;
+    password: string;
+}, {
+    email: string;
+    password: string;
+}>;
+/**
+ * Schema de troca de senha (usuário logado).
+ */
+export declare const changePasswordSchema: z.ZodObject<{
+    currentPassword: z.ZodString;
+    newPassword: z.ZodString;
+}, "strip", z.ZodTypeAny, {
+    currentPassword: string;
+    newPassword: string;
+}, {
+    currentPassword: string;
+    newPassword: string;
+}>;
+/**
+ * Tipos inferidos dos schemas para uso em controllers/services.
+ */
+export type LetterCreateInput = z.infer<typeof letterCreateSchema>;
+export type LetterUpdateInput = z.infer<typeof letterUpdateSchema>;
+export type OrderCreateInput = z.infer<typeof orderCreateSchema>;
+export type ProductCreateInput = z.infer<typeof productCreateSchema>;
+export type BlogPostCreateInput = z.infer<typeof blogPostCreateSchema>;
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
