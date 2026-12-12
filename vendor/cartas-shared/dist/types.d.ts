@@ -56,6 +56,22 @@ export type Sentiment = 'amor' | 'carinho' | 'alegria' | 'calma' | 'esperanca' |
  */
 export type CardColor = 'vermelho' | 'rosa' | 'amarelo' | 'azul' | 'verde' | 'branco' | 'preto' | 'laranja' | 'roxo' | 'kraft';
 /**
+ * Chaves da paleta curada de cores da correspondência (palette.ts):
+ * as 10 cores de sentimento + cores neutras para envelope/convites.
+ * A cor do cartão e a cor do envelope são escolhas independentes.
+ */
+export type ColorKey = CardColor | 'marfim' | 'bege' | 'cinza' | 'dourado' | 'prateado' | 'vinho';
+/**
+ * Fontes curadas para o texto da carta/convite (fonts.ts).
+ */
+export type FontKey = 'classica' | 'elegante' | 'manuscrita' | 'moderna' | 'maquina';
+/**
+ * Tipo de correspondência.
+ * - letter: carta
+ * - invitation: convite de evento (com dados do evento e RSVP público)
+ */
+export type LetterKind = 'letter' | 'invitation';
+/**
  * Cartão (modelo de papel/cor) disponível para o tenant.
  */
 export interface Card {
@@ -86,12 +102,16 @@ export interface Stamp {
  */
 export type LetterStatus = 'draft' | 'ready' | 'paid' | 'in_production' | 'sent' | 'delivered' | 'cancelled';
 /**
- * Carta (entidade central do domínio).
+ * Carta (entidade central do domínio). Também representa o convite quando
+ * kind === 'invitation': mesmo fluxo (rascunho → checkout → produção/envio),
+ * com os campos do evento e o token público de RSVP preenchidos.
  */
 export interface Letter {
     id: UUID;
     tenantId: UUID;
     userId: UUID;
+    /** Tipo de correspondência: carta ou convite. */
+    kind: LetterKind;
     title: string;
     theme: string;
     recipientName: string;
@@ -102,6 +122,12 @@ export interface Letter {
     deliveryMode: DeliveryMode;
     cardId: UUID;
     stampId?: UUID;
+    /** Cor do cartão escolhida (chave da paleta); parte da cor do cartão do catálogo. */
+    cardColor?: ColorKey | null;
+    /** Cor do envelope escolhida (chave da paleta), independente da do cartão. */
+    envelopeColor?: ColorKey | null;
+    /** Fonte escolhida para o texto (chave de fonts.ts). */
+    fontFamily?: FontKey | null;
     content: string;
     /** Intervalos [start, end) do conteúdo gerados por IA (para modo hybrid). */
     aiGeneratedParts?: Array<{
@@ -112,10 +138,54 @@ export interface Letter {
     isAnonymous: boolean;
     /** Nome do remetente como aparece na carta; nulo quando anônima. */
     senderName?: string | null;
+    /** Título do evento (ex.: "Casamento de Ana e Bruno"). */
+    eventTitle?: string | null;
+    /** Data/hora do evento. */
+    eventDate?: Date | null;
+    /** Local do evento. */
+    eventLocation?: string | null;
+    /** Anfitrião(ões) do evento. */
+    eventHosts?: string | null;
+    /** Token público não adivinhável do link de RSVP (/convite/:token). */
+    rsvpToken?: string | null;
+    /** Quantidade de confirmações recebidas (preenchido nas listagens). */
+    rsvpCount?: number;
     status: LetterStatus;
     scheduledFor?: Date;
     createdAt: Date;
     updatedAt: Date;
+}
+/**
+ * Confirmação de presença (RSVP) de um convidado, registrada pelo link público.
+ */
+export interface Rsvp {
+    id: UUID;
+    tenantId: UUID;
+    letterId: UUID;
+    guestName: string;
+    attending: boolean;
+    /** Número de acompanhantes (além do próprio convidado). */
+    companions: number;
+    message?: string | null;
+    createdAt: Date;
+}
+/**
+ * Visão pública do convite (página /convite/:token): só o que o convidado
+ * pode ver. O remetente só aparece se o convite não for anônimo.
+ */
+export interface PublicInvitation {
+    title: string;
+    content: string;
+    recipientName: string;
+    eventTitle: string;
+    eventDate: Date;
+    eventLocation: string;
+    eventHosts: string;
+    senderName: string | null;
+    cardColor: ColorKey | null;
+    envelopeColor: ColorKey | null;
+    fontFamily: FontKey | null;
+    status: LetterStatus;
 }
 /**
  * Status de um pedido (order).

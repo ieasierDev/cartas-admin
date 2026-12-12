@@ -1,11 +1,11 @@
 import { z } from 'zod';
 /**
- * Schema para criação de carta.
- * Campos obrigatórios: title, theme, recipientName, recipientRelation, sentiment, tone,
- * writingMode, deliveryMode, cardId.
- * Opcionais: stampId, content, scheduledFor, address (obrigatório se deliveryMode === 'printed' ou 'manual').
+ * Schema para criação de carta ou convite. No convite, os dados do evento
+ * (título, data/hora, local e anfitriões) são obrigatórios.
  */
-export declare const letterCreateSchema: z.ZodObject<{
+export declare const letterCreateSchema: z.ZodEffects<z.ZodObject<{
+    /** Tipo de correspondência: carta (padrão) ou convite de evento. */
+    kind: z.ZodDefault<z.ZodEnum<["letter", "invitation"]>>;
     title: z.ZodString;
     theme: z.ZodString;
     recipientName: z.ZodString;
@@ -16,6 +16,19 @@ export declare const letterCreateSchema: z.ZodObject<{
     deliveryMode: z.ZodEnum<["digital", "printed", "manual"]>;
     cardId: z.ZodString;
     stampId: z.ZodOptional<z.ZodString>;
+    /**
+     * Acabamento escolhido pelo cliente (independente do catálogo):
+     * cor do cartão, cor do envelope e fonte do texto. Quando ausentes, a API
+     * usa a cor do cartão do catálogo, marfim no envelope e a fonte clássica.
+     */
+    cardColor: z.ZodNullable<z.ZodOptional<z.ZodEnum<[import("./types").ColorKey, ...import("./types").ColorKey[]]>>>;
+    envelopeColor: z.ZodNullable<z.ZodOptional<z.ZodEnum<[import("./types").ColorKey, ...import("./types").ColorKey[]]>>>;
+    fontFamily: z.ZodNullable<z.ZodOptional<z.ZodEnum<[import("./types").FontKey, ...import("./types").FontKey[]]>>>;
+    /** Dados do evento (convite): obrigatórios quando kind === 'invitation'. */
+    eventTitle: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+    eventDate: z.ZodNullable<z.ZodOptional<z.ZodDate>>;
+    eventLocation: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+    eventHosts: z.ZodNullable<z.ZodOptional<z.ZodString>>;
     /**
      * Identidade do remetente (§3.2.1 do plano): por carta.
      * isAnonymous=false (padrão) → o nome do remetente aparece no cartão, envelope e e-mail.
@@ -52,6 +65,7 @@ export declare const letterCreateSchema: z.ZodObject<{
         country?: string | undefined;
     }>>;
 }, "strip", z.ZodTypeAny, {
+    kind: "letter" | "invitation";
     title: string;
     theme: string;
     recipientName: string;
@@ -63,6 +77,13 @@ export declare const letterCreateSchema: z.ZodObject<{
     cardId: string;
     isAnonymous: boolean;
     stampId?: string | undefined;
+    cardColor?: import("./types").ColorKey | null | undefined;
+    envelopeColor?: import("./types").ColorKey | null | undefined;
+    fontFamily?: import("./types").FontKey | null | undefined;
+    eventTitle?: string | null | undefined;
+    eventDate?: Date | null | undefined;
+    eventLocation?: string | null | undefined;
+    eventHosts?: string | null | undefined;
     senderName?: string | null | undefined;
     content?: string | undefined;
     scheduledFor?: Date | undefined;
@@ -85,7 +106,79 @@ export declare const letterCreateSchema: z.ZodObject<{
     writingMode: "ai" | "hybrid" | "authorial";
     deliveryMode: "digital" | "printed" | "manual";
     cardId: string;
+    kind?: "letter" | "invitation" | undefined;
     stampId?: string | undefined;
+    cardColor?: import("./types").ColorKey | null | undefined;
+    envelopeColor?: import("./types").ColorKey | null | undefined;
+    fontFamily?: import("./types").FontKey | null | undefined;
+    eventTitle?: string | null | undefined;
+    eventDate?: Date | null | undefined;
+    eventLocation?: string | null | undefined;
+    eventHosts?: string | null | undefined;
+    isAnonymous?: boolean | undefined;
+    senderName?: string | null | undefined;
+    content?: string | undefined;
+    scheduledFor?: Date | undefined;
+    address?: {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        complement?: string | undefined;
+        country?: string | undefined;
+    } | undefined;
+}>, {
+    kind: "letter" | "invitation";
+    title: string;
+    theme: string;
+    recipientName: string;
+    recipientRelation: string;
+    sentiment: "amor" | "carinho" | "alegria" | "calma" | "esperanca" | "paz" | "luto" | "entusiasmo" | "admiracao" | "aconchego";
+    tone: string;
+    writingMode: "ai" | "hybrid" | "authorial";
+    deliveryMode: "digital" | "printed" | "manual";
+    cardId: string;
+    isAnonymous: boolean;
+    stampId?: string | undefined;
+    cardColor?: import("./types").ColorKey | null | undefined;
+    envelopeColor?: import("./types").ColorKey | null | undefined;
+    fontFamily?: import("./types").FontKey | null | undefined;
+    eventTitle?: string | null | undefined;
+    eventDate?: Date | null | undefined;
+    eventLocation?: string | null | undefined;
+    eventHosts?: string | null | undefined;
+    senderName?: string | null | undefined;
+    content?: string | undefined;
+    scheduledFor?: Date | undefined;
+    address?: {
+        number: string;
+        street: string;
+        city: string;
+        state: string;
+        zipCode: string;
+        country: string;
+        complement?: string | undefined;
+    } | undefined;
+}, {
+    title: string;
+    theme: string;
+    recipientName: string;
+    recipientRelation: string;
+    sentiment: "amor" | "carinho" | "alegria" | "calma" | "esperanca" | "paz" | "luto" | "entusiasmo" | "admiracao" | "aconchego";
+    tone: string;
+    writingMode: "ai" | "hybrid" | "authorial";
+    deliveryMode: "digital" | "printed" | "manual";
+    cardId: string;
+    kind?: "letter" | "invitation" | undefined;
+    stampId?: string | undefined;
+    cardColor?: import("./types").ColorKey | null | undefined;
+    envelopeColor?: import("./types").ColorKey | null | undefined;
+    fontFamily?: import("./types").FontKey | null | undefined;
+    eventTitle?: string | null | undefined;
+    eventDate?: Date | null | undefined;
+    eventLocation?: string | null | undefined;
+    eventHosts?: string | null | undefined;
     isAnonymous?: boolean | undefined;
     senderName?: string | null | undefined;
     content?: string | undefined;
@@ -101,9 +194,10 @@ export declare const letterCreateSchema: z.ZodObject<{
     } | undefined;
 }>;
 /**
- * Schema para atualização parcial de carta (todos os campos opcionais).
+ * Schema para atualização parcial de carta/convite (todos os campos opcionais).
  */
 export declare const letterUpdateSchema: z.ZodObject<{
+    kind: z.ZodOptional<z.ZodDefault<z.ZodEnum<["letter", "invitation"]>>>;
     title: z.ZodOptional<z.ZodString>;
     theme: z.ZodOptional<z.ZodString>;
     recipientName: z.ZodOptional<z.ZodString>;
@@ -114,6 +208,13 @@ export declare const letterUpdateSchema: z.ZodObject<{
     deliveryMode: z.ZodOptional<z.ZodEnum<["digital", "printed", "manual"]>>;
     cardId: z.ZodOptional<z.ZodString>;
     stampId: z.ZodOptional<z.ZodOptional<z.ZodString>>;
+    cardColor: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodEnum<[import("./types").ColorKey, ...import("./types").ColorKey[]]>>>>;
+    envelopeColor: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodEnum<[import("./types").ColorKey, ...import("./types").ColorKey[]]>>>>;
+    fontFamily: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodEnum<[import("./types").FontKey, ...import("./types").FontKey[]]>>>>;
+    eventTitle: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+    eventDate: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodDate>>>;
+    eventLocation: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
+    eventHosts: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
     isAnonymous: z.ZodOptional<z.ZodDefault<z.ZodBoolean>>;
     senderName: z.ZodOptional<z.ZodNullable<z.ZodOptional<z.ZodString>>>;
     content: z.ZodOptional<z.ZodOptional<z.ZodString>>;
@@ -144,6 +245,7 @@ export declare const letterUpdateSchema: z.ZodObject<{
         country?: string | undefined;
     }>>>;
 }, "strip", z.ZodTypeAny, {
+    kind?: "letter" | "invitation" | undefined;
     title?: string | undefined;
     theme?: string | undefined;
     recipientName?: string | undefined;
@@ -154,6 +256,13 @@ export declare const letterUpdateSchema: z.ZodObject<{
     deliveryMode?: "digital" | "printed" | "manual" | undefined;
     cardId?: string | undefined;
     stampId?: string | undefined;
+    cardColor?: import("./types").ColorKey | null | undefined;
+    envelopeColor?: import("./types").ColorKey | null | undefined;
+    fontFamily?: import("./types").FontKey | null | undefined;
+    eventTitle?: string | null | undefined;
+    eventDate?: Date | null | undefined;
+    eventLocation?: string | null | undefined;
+    eventHosts?: string | null | undefined;
     isAnonymous?: boolean | undefined;
     senderName?: string | null | undefined;
     content?: string | undefined;
@@ -168,6 +277,7 @@ export declare const letterUpdateSchema: z.ZodObject<{
         complement?: string | undefined;
     } | undefined;
 }, {
+    kind?: "letter" | "invitation" | undefined;
     title?: string | undefined;
     theme?: string | undefined;
     recipientName?: string | undefined;
@@ -178,6 +288,13 @@ export declare const letterUpdateSchema: z.ZodObject<{
     deliveryMode?: "digital" | "printed" | "manual" | undefined;
     cardId?: string | undefined;
     stampId?: string | undefined;
+    cardColor?: import("./types").ColorKey | null | undefined;
+    envelopeColor?: import("./types").ColorKey | null | undefined;
+    fontFamily?: import("./types").FontKey | null | undefined;
+    eventTitle?: string | null | undefined;
+    eventDate?: Date | null | undefined;
+    eventLocation?: string | null | undefined;
+    eventHosts?: string | null | undefined;
     isAnonymous?: boolean | undefined;
     senderName?: string | null | undefined;
     content?: string | undefined;
@@ -191,6 +308,25 @@ export declare const letterUpdateSchema: z.ZodObject<{
         complement?: string | undefined;
         country?: string | undefined;
     } | undefined;
+}>;
+/**
+ * Schema da confirmação de presença (RSVP) pelo link público do convite.
+ */
+export declare const rsvpCreateSchema: z.ZodObject<{
+    guestName: z.ZodString;
+    attending: z.ZodBoolean;
+    companions: z.ZodDefault<z.ZodNumber>;
+    message: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+}, "strip", z.ZodTypeAny, {
+    guestName: string;
+    attending: boolean;
+    companions: number;
+    message?: string | null | undefined;
+}, {
+    guestName: string;
+    attending: boolean;
+    message?: string | null | undefined;
+    companions?: number | undefined;
 }>;
 /**
  * Schema para criação de pedido.
@@ -370,6 +506,7 @@ export declare const changePasswordSchema: z.ZodObject<{
  */
 export type LetterCreateInput = z.infer<typeof letterCreateSchema>;
 export type LetterUpdateInput = z.infer<typeof letterUpdateSchema>;
+export type RsvpCreateInput = z.infer<typeof rsvpCreateSchema>;
 export type OrderCreateInput = z.infer<typeof orderCreateSchema>;
 export type ProductCreateInput = z.infer<typeof productCreateSchema>;
 export type BlogPostCreateInput = z.infer<typeof blogPostCreateSchema>;

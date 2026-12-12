@@ -81,8 +81,9 @@ export const api = {
 
   getDashboard: () => request<DashboardStats>('/admin/dashboard'),
 
-  listLetters: (params: { status?: string; writingMode?: string; deliveryMode?: string; page?: number } = {}) => {
+  listLetters: (params: { status?: string; writingMode?: string; deliveryMode?: string; kind?: string; page?: number } = {}) => {
     const search = new URLSearchParams();
+    if (params.kind) search.set('kind', params.kind);
     if (params.status) search.set('status', params.status);
     if (params.writingMode) search.set('writingMode', params.writingMode);
     if (params.deliveryMode) search.set('deliveryMode', params.deliveryMode);
@@ -171,6 +172,7 @@ export interface DashboardStats {
 export interface AdminSettings {
   tenant: Tenant;
   letterPrices: Record<'manual' | 'digital' | 'printed', number>;
+  invitationPrices: Record<'manual' | 'digital' | 'printed', number>;
   companyName: string;
   contactEmail: string;
 }

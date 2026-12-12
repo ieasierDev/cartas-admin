@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, formatBRL } from '../lib/api';
-import { LETTER_PRICES } from '../lib/shared';
+import { LETTER_PRICES, INVITATION_PRICES } from '../lib/shared';
 import type { AdminSettings } from '../lib/api';
 
 export default function Settings() {
@@ -13,6 +13,9 @@ export default function Settings() {
   const [priceDigital, setPriceDigital] = useState('');
   const [pricePrinted, setPricePrinted] = useState('');
   const [priceManual, setPriceManual] = useState('');
+  const [invPriceDigital, setInvPriceDigital] = useState('');
+  const [invPricePrinted, setInvPricePrinted] = useState('');
+  const [invPriceManual, setInvPriceManual] = useState('');
   const [saving, setSaving] = useState(false);
 
   const fetchSettings = async () => {
@@ -26,6 +29,10 @@ export default function Settings() {
       setPriceDigital((data.letterPrices.digital / 100).toFixed(2).replace('.', ','));
       setPricePrinted((data.letterPrices.printed / 100).toFixed(2).replace('.', ','));
       setPriceManual((data.letterPrices.manual / 100).toFixed(2).replace('.', ','));
+      const invitationPrices = data.invitationPrices ?? INVITATION_PRICES;
+      setInvPriceDigital((invitationPrices.digital / 100).toFixed(2).replace('.', ','));
+      setInvPricePrinted((invitationPrices.printed / 100).toFixed(2).replace('.', ','));
+      setInvPriceManual((invitationPrices.manual / 100).toFixed(2).replace('.', ','));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao carregar configurações');
     } finally {
@@ -47,13 +54,18 @@ export default function Settings() {
       printed: toCents(pricePrinted),
       manual: toCents(priceManual),
     };
-    if (Object.values(letterPrices).some((v) => !Number.isFinite(v) || v < 0)) {
+    const invitationPrices = {
+      digital: toCents(invPriceDigital),
+      printed: toCents(invPricePrinted),
+      manual: toCents(invPriceManual),
+    };
+    if ([...Object.values(letterPrices), ...Object.values(invitationPrices)].some((v) => !Number.isFinite(v) || v < 0)) {
       setError('Informe preços válidos (números maiores ou iguais a zero).');
       return;
     }
     setSaving(true);
     try {
-      const data = await api.updateSettings({ companyName, contactEmail, letterPrices });
+      const data = await api.updateSettings({ companyName, contactEmail, letterPrices, invitationPrices });
       setSettings(data);
       setSuccess('Configurações salvas.');
     } catch (err) {
@@ -161,6 +173,45 @@ export default function Settings() {
             />
             <span className="text-xs text-gray-500">
               Preço de referência do plano: {formatBRL(LETTER_PRICES.manual)}
+            </span>
+          </label>
+          <label className="block text-sm text-gray-700">
+            Preço do convite digital (R$)
+            <input
+              value={invPriceDigital}
+              onChange={(e) => setInvPriceDigital(e.target.value)}
+              className="mt-1 w-full border border-gray-300 rounded px-3 py-2"
+              placeholder="0,00"
+              required
+            />
+            <span className="text-xs text-gray-500">
+              Preço de referência do plano: {formatBRL(INVITATION_PRICES.digital)}
+            </span>
+          </label>
+          <label className="block text-sm text-gray-700">
+            Preço do convite impresso (R$)
+            <input
+              value={invPricePrinted}
+              onChange={(e) => setInvPricePrinted(e.target.value)}
+              className="mt-1 w-full border border-gray-300 rounded px-3 py-2"
+              placeholder="0,00"
+              required
+            />
+            <span className="text-xs text-gray-500">
+              Preço de referência do plano: {formatBRL(INVITATION_PRICES.printed)}
+            </span>
+          </label>
+          <label className="block text-sm text-gray-700">
+            Preço do convite escrito à mão (R$)
+            <input
+              value={invPriceManual}
+              onChange={(e) => setInvPriceManual(e.target.value)}
+              className="mt-1 w-full border border-gray-300 rounded px-3 py-2"
+              placeholder="0,00"
+              required
+            />
+            <span className="text-xs text-gray-500">
+              Preço de referência do plano: {formatBRL(INVITATION_PRICES.manual)}
             </span>
           </label>
         </div>

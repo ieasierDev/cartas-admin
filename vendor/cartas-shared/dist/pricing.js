@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.BULK_DISCOUNTS = exports.CREDIT_PACKS = exports.LETTER_PRICES = void 0;
+exports.BULK_DISCOUNTS = exports.CREDIT_PACKS = exports.INVITATION_PRICES = exports.LETTER_PRICES = void 0;
 exports.bulkDiscountForQuantity = bulkDiscountForQuantity;
 exports.priceForQuantity = priceForQuantity;
 exports.effectiveUnitPrice = effectiveUnitPrice;
@@ -16,6 +16,12 @@ exports.LETTER_PRICES = {
     printed: 1490,
     manual: 2990,
 };
+/**
+ * Preços padrão do convite por modo de entrega (em centavos).
+ * Começam iguais aos da carta; o admin pode ajustar em TenantSettings
+ * (invitationPrices) sem afetar os pedidos já feitos.
+ */
+exports.INVITATION_PRICES = { ...exports.LETTER_PRICES };
 /**
  * Pacotes de créditos pré-pagos (em centavos).
  * - 10 cartas por R$ 39,00 (R$ 3,90/carta)

@@ -1,11 +1,18 @@
 import { z } from 'zod';
+import { COLOR_KEYS } from './palette';
+import { FONT_KEYS } from './fonts';
 /**
- * Schema para criação de carta.
+ * Schema base da correspondência (carta ou convite).
  * Campos obrigatórios: title, theme, recipientName, recipientRelation, sentiment, tone,
  * writingMode, deliveryMode, cardId.
- * Opcionais: stampId, content, scheduledFor, address (obrigatório se deliveryMode === 'printed' ou 'manual').
+ * Opcionais: kind (padrão 'letter'), stampId, content, scheduledFor, address
+ * (obrigatório se deliveryMode === 'printed' ou 'manual'), cardColor,
+ * envelopeColor, fontFamily e os campos do evento (obrigatórios no convite,
+ * validados no letterCreateSchema).
  */
-export const letterCreateSchema = z.object({
+const letterBaseSchema = z.object({
+    /** Tipo de correspondência: carta (padrão) ou convite de evento. */
+    kind: z.enum(['letter', 'invitation']).default('letter'),
     title: z.string().min(1, 'Título é obrigatório').max(120),
     theme: z.string().min(1, 'Tema é obrigatório').max(200),
     recipientName: z.string().min(1, 'Nome do destinatário é obrigatório').max(100),
@@ -27,6 +34,19 @@ export const letterCreateSchema = z.object({
     deliveryMode: z.enum(['digital', 'printed', 'manual']),
     cardId: z.string().uuid('cardId deve ser UUID válido'),
     stampId: z.string().uuid().optional(),
+    /**
+     * Acabamento escolhido pelo cliente (independente do catálogo):
+     * cor do cartão, cor do envelope e fonte do texto. Quando ausentes, a API
+     * usa a cor do cartão do catálogo, marfim no envelope e a fonte clássica.
+     */
+    cardColor: z.enum(COLOR_KEYS).optional().nullable(),
+    envelopeColor: z.enum(COLOR_KEYS).optional().nullable(),
+    fontFamily: z.enum(FONT_KEYS).optional().nullable(),
+    /** Dados do evento (convite): obrigatórios quando kind === 'invitation'. */
+    eventTitle: z.string().min(1).max(160).optional().nullable(),
+    eventDate: z.coerce.date().optional().nullable(),
+    eventLocation: z.string().min(1).max(200).optional().nullable(),
+    eventHosts: z.string().min(1).max(200).optional().nullable(),
     /**
      * Identidade do remetente (§3.2.1 do plano): por carta.
      * isAnonymous=false (padrão) → o nome do remetente aparece no cartão, envelope e e-mail.
@@ -50,9 +70,38 @@ export const letterCreateSchema = z.object({
         .optional(),
 });
 /**
- * Schema para atualização parcial de carta (todos os campos opcionais).
+ * Schema para criação de carta ou convite. No convite, os dados do evento
+ * (título, data/hora, local e anfitriões) são obrigatórios.
  */
-export const letterUpdateSchema = letterCreateSchema.partial();
+export const letterCreateSchema = letterBaseSchema.superRefine((data, ctx) => {
+    if (data.kind !== 'invitation')
+        return;
+    if (!data.eventTitle?.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['eventTitle'], message: 'Título do evento é obrigatório no convite' });
+    }
+    if (!data.eventDate) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['eventDate'], message: 'Data e hora do evento são obrigatórias no convite' });
+    }
+    if (!data.eventLocation?.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['eventLocation'], message: 'Local do evento é obrigatório no convite' });
+    }
+    if (!data.eventHosts?.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['eventHosts'], message: 'Anfitrião(ões) é obrigatório no convite' });
+    }
+});
+/**
+ * Schema para atualização parcial de carta/convite (todos os campos opcionais).
+ */
+export const letterUpdateSchema = letterBaseSchema.partial();
+/**
+ * Schema da confirmação de presença (RSVP) pelo link público do convite.
+ */
+export const rsvpCreateSchema = z.object({
+    guestName: z.string().min(1, 'Nome é obrigatório').max(100),
+    attending: z.boolean(),
+    companions: z.number().int().min(0).max(20).default(0),
+    message: z.string().max(500).optional().nullable(),
+});
 /**
  * Schema para item de pedido (carta ou produto).
  */

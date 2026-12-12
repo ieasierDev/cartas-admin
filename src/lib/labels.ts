@@ -1,4 +1,8 @@
-import type { LetterStatus, OrderStatus, WritingMode, DeliveryMode, Role } from 'cartas-shared';
+import type { LetterStatus, OrderStatus, WritingMode, DeliveryMode, Role, LetterKind } from 'cartas-shared';
+
+export function kindLabel(kind: LetterKind): string {
+  return kind === 'invitation' ? 'Convite' : 'Carta';
+}
 
 export function letterStatusLabel(status: LetterStatus): string {
   switch (status) {

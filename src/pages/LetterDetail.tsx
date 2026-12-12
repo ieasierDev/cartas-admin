@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../lib/api';
-import type { Letter } from 'cartas-shared';
-import { letterStatusLabel, writingModeLabel, deliveryModeLabel } from '../lib/labels';
-import { sentimentLabel, suggestColorForSentiment } from '../lib/shared';
+import type { Letter, Rsvp } from 'cartas-shared';
+import { letterStatusLabel, writingModeLabel, deliveryModeLabel, kindLabel } from '../lib/labels';
+import { sentimentLabel, suggestColorForSentiment, colorHex, colorLabel, fontByKey, fontLabel } from '../lib/shared';
 
 export default function LetterDetail() {
   const { id } = useParams<{ id: string }>();
   // A API de admin inclui o usuário da conta (nome/e-mail) junto com a carta.
-  const [letter, setLetter] = useState<(Letter & { user?: { id: string; name: string; email: string } }) | null>(null);
+  const [letter, setLetter] = useState<(Letter & { user?: { id: string; name: string; email: string }; rsvps?: Rsvp[] }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,7 +20,7 @@ export default function LetterDetail() {
       const data = await api.getLetter(id);
       setLetter(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao carregar carta');
+      setError(err instanceof Error ? err.message : 'Erro ao carregar correspondência');
     } finally {
       setLoading(false);
     }
@@ -66,7 +66,7 @@ export default function LetterDetail() {
   if (!letter) {
     return (
       <div className="p-6 text-center text-gray-600">
-        Carta não encontrada.
+        Correspondência não encontrada.
       </div>
     );
   }
@@ -78,7 +78,7 @@ export default function LetterDetail() {
           to="/cartas"
           className="text-indigo-600 hover:text-indigo-800 font-medium"
         >
-          ← Voltar para cartas
+          ← Voltar para cartas e convites
         </Link>
         <h1 className="text-2xl font-bold text-gray-900">{letter.title}</h1>
       </div>
@@ -86,6 +86,14 @@ export default function LetterDetail() {
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <div className="p-6 border-b border-gray-200">
           <dl className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Tipo</dt>
+              <dd className="mt-1">
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium ${letter.kind === 'invitation' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}`}>
+                  {kindLabel(letter.kind)}
+                </span>
+              </dd>
+            </div>
             <div>
               <dt className="text-sm font-medium text-gray-500">Destinatário</dt>
               <dd className="mt-1 text-gray-900">{letter.recipientName}</dd>
@@ -163,8 +171,63 @@ export default function LetterDetail() {
                 </span>
               </dd>
             </div>
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Cor do cartão</dt>
+              <dd className="mt-1 inline-flex items-center gap-2 text-gray-900">
+                <span className="inline-block h-5 w-5 rounded-full border border-gray-300" style={{ backgroundColor: colorHex(letter.cardColor) }} />
+                {letter.cardColor ? colorLabel(letter.cardColor) : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Cor do envelope</dt>
+              <dd className="mt-1 inline-flex items-center gap-2 text-gray-900">
+                <span className="inline-block h-5 w-5 rounded-full border border-gray-300" style={{ backgroundColor: colorHex(letter.envelopeColor) }} />
+                {letter.envelopeColor ? colorLabel(letter.envelopeColor) : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm font-medium text-gray-500">Fonte</dt>
+              <dd className="mt-1 text-gray-900">
+                {letter.fontFamily ? (
+                  <span style={{ fontFamily: fontByKey(letter.fontFamily)?.cssFamily }}>
+                    {fontLabel(letter.fontFamily)}
+                  </span>
+                ) : '—'}
+              </dd>
+            </div>
           </dl>
         </div>
+
+
+        {letter.kind === 'invitation' && (
+          <div className="p-6 border-b border-gray-200">
+            <h3 className="text-lg font-semibold text-gray-900 mb-3">Evento</h3>
+            <dl className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Título do evento</dt>
+                <dd className="mt-1 text-gray-900">{letter.eventTitle ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Data e hora</dt>
+                <dd className="mt-1 text-gray-900">{letter.eventDate ? formatDate(letter.eventDate) : '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Local</dt>
+                <dd className="mt-1 text-gray-900">{letter.eventLocation ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Anfitriões</dt>
+                <dd className="mt-1 text-gray-900">{letter.eventHosts ?? '—'}</dd>
+              </div>
+              <div className="md:col-span-2">
+                <dt className="text-sm font-medium text-gray-500">Link público de confirmação (RSVP)</dt>
+                <dd className="mt-1 font-mono text-sm text-gray-900 break-all">
+                  {letter.rsvpToken ? `/convite/${letter.rsvpToken}` : '—'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        )}
 
         <div className="p-6 border-b border-gray-200">
           <h3 className="text-lg font-semibold text-gray-900 mb-3">Conteúdo</h3>
@@ -172,6 +235,43 @@ export default function LetterDetail() {
             {letter.content}
           </div>
         </div>
+
+
+        {letter.kind === 'invitation' && (() => {
+          const rsvps = letter.rsvps ?? [];
+          const confirmed = rsvps.filter((r) => r.attending);
+          const declined = rsvps.filter((r) => !r.attending);
+          const totalPeople = confirmed.reduce((sum, r) => sum + 1 + (r.companions ?? 0), 0);
+          return (
+            <div className="p-6 border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900 mb-3">Confirmações de presença</h3>
+              <p className="text-sm text-gray-700 mb-4">
+                {confirmed.length} confirmado{confirmed.length !== 1 ? 's' : ''} · {declined.length} não {declined.length === 1 ? 'vai' : 'vão'} · {totalPeople} pessoa{totalPeople !== 1 ? 's' : ''} no total (incluindo acompanhantes)
+              </p>
+              {rsvps.length === 0 ? (
+                <p className="text-gray-500 text-sm">Nenhuma confirmação recebida ainda.</p>
+              ) : (
+                <ul className="divide-y divide-gray-200">
+                  {rsvps.map((rsvp) => (
+                    <li key={rsvp.id} className="py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-gray-900">{rsvp.guestName}</span>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${rsvp.attending ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                          {rsvp.attending ? 'Sim, vai' : 'Não vai'}
+                        </span>
+                        <span className="text-sm text-gray-600">
+                          {rsvp.companions ?? 0} acompanhante{(rsvp.companions ?? 0) !== 1 ? 's' : ''}
+                        </span>
+                        <span className="text-sm text-gray-500">{formatDate(rsvp.createdAt)}</span>
+                      </div>
+                      {rsvp.message && <p className="mt-1 text-sm text-gray-700">{rsvp.message}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })()}
 
         <div className="p-6 bg-gray-50">
           <dl className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">

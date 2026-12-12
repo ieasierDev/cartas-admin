@@ -10,6 +10,12 @@ export const LETTER_PRICES = {
     manual: 2990,
 };
 /**
+ * Preços padrão do convite por modo de entrega (em centavos).
+ * Começam iguais aos da carta; o admin pode ajustar em TenantSettings
+ * (invitationPrices) sem afetar os pedidos já feitos.
+ */
+export const INVITATION_PRICES = { ...LETTER_PRICES };
+/**
  * Pacotes de créditos pré-pagos (em centavos).
  * - 10 cartas por R$ 39,00 (R$ 3,90/carta)
  * - 50 cartas por R$ 149,00 (R$ 2,98/carta)

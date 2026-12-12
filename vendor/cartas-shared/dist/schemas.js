@@ -1,14 +1,21 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.changePasswordSchema = exports.loginSchema = exports.registerSchema = exports.blogPostCreateSchema = exports.productCreateSchema = exports.orderCreateSchema = exports.letterUpdateSchema = exports.letterCreateSchema = void 0;
+exports.changePasswordSchema = exports.loginSchema = exports.registerSchema = exports.blogPostCreateSchema = exports.productCreateSchema = exports.orderCreateSchema = exports.rsvpCreateSchema = exports.letterUpdateSchema = exports.letterCreateSchema = void 0;
 const zod_1 = require("zod");
+const palette_1 = require("./palette");
+const fonts_1 = require("./fonts");
 /**
- * Schema para criação de carta.
+ * Schema base da correspondência (carta ou convite).
  * Campos obrigatórios: title, theme, recipientName, recipientRelation, sentiment, tone,
  * writingMode, deliveryMode, cardId.
- * Opcionais: stampId, content, scheduledFor, address (obrigatório se deliveryMode === 'printed' ou 'manual').
+ * Opcionais: kind (padrão 'letter'), stampId, content, scheduledFor, address
+ * (obrigatório se deliveryMode === 'printed' ou 'manual'), cardColor,
+ * envelopeColor, fontFamily e os campos do evento (obrigatórios no convite,
+ * validados no letterCreateSchema).
  */
-exports.letterCreateSchema = zod_1.z.object({
+const letterBaseSchema = zod_1.z.object({
+    /** Tipo de correspondência: carta (padrão) ou convite de evento. */
+    kind: zod_1.z.enum(['letter', 'invitation']).default('letter'),
     title: zod_1.z.string().min(1, 'Título é obrigatório').max(120),
     theme: zod_1.z.string().min(1, 'Tema é obrigatório').max(200),
     recipientName: zod_1.z.string().min(1, 'Nome do destinatário é obrigatório').max(100),
@@ -30,6 +37,19 @@ exports.letterCreateSchema = zod_1.z.object({
     deliveryMode: zod_1.z.enum(['digital', 'printed', 'manual']),
     cardId: zod_1.z.string().uuid('cardId deve ser UUID válido'),
     stampId: zod_1.z.string().uuid().optional(),
+    /**
+     * Acabamento escolhido pelo cliente (independente do catálogo):
+     * cor do cartão, cor do envelope e fonte do texto. Quando ausentes, a API
+     * usa a cor do cartão do catálogo, marfim no envelope e a fonte clássica.
+     */
+    cardColor: zod_1.z.enum(palette_1.COLOR_KEYS).optional().nullable(),
+    envelopeColor: zod_1.z.enum(palette_1.COLOR_KEYS).optional().nullable(),
+    fontFamily: zod_1.z.enum(fonts_1.FONT_KEYS).optional().nullable(),
+    /** Dados do evento (convite): obrigatórios quando kind === 'invitation'. */
+    eventTitle: zod_1.z.string().min(1).max(160).optional().nullable(),
+    eventDate: zod_1.z.coerce.date().optional().nullable(),
+    eventLocation: zod_1.z.string().min(1).max(200).optional().nullable(),
+    eventHosts: zod_1.z.string().min(1).max(200).optional().nullable(),
     /**
      * Identidade do remetente (§3.2.1 do plano): por carta.
      * isAnonymous=false (padrão) → o nome do remetente aparece no cartão, envelope e e-mail.
@@ -53,9 +73,38 @@ exports.letterCreateSchema = zod_1.z.object({
         .optional(),
 });
 /**
- * Schema para atualização parcial de carta (todos os campos opcionais).
+ * Schema para criação de carta ou convite. No convite, os dados do evento
+ * (título, data/hora, local e anfitriões) são obrigatórios.
  */
-exports.letterUpdateSchema = exports.letterCreateSchema.partial();
+exports.letterCreateSchema = letterBaseSchema.superRefine((data, ctx) => {
+    if (data.kind !== 'invitation')
+        return;
+    if (!data.eventTitle?.trim()) {
+        ctx.addIssue({ code: zod_1.z.ZodIssueCode.custom, path: ['eventTitle'], message: 'Título do evento é obrigatório no convite' });
+    }
+    if (!data.eventDate) {
+        ctx.addIssue({ code: zod_1.z.ZodIssueCode.custom, path: ['eventDate'], message: 'Data e hora do evento são obrigatórias no convite' });
+    }
+    if (!data.eventLocation?.trim()) {
+        ctx.addIssue({ code: zod_1.z.ZodIssueCode.custom, path: ['eventLocation'], message: 'Local do evento é obrigatório no convite' });
+    }
+    if (!data.eventHosts?.trim()) {
+        ctx.addIssue({ code: zod_1.z.ZodIssueCode.custom, path: ['eventHosts'], message: 'Anfitrião(ões) é obrigatório no convite' });
+    }
+});
+/**
+ * Schema para atualização parcial de carta/convite (todos os campos opcionais).
+ */
+exports.letterUpdateSchema = letterBaseSchema.partial();
+/**
+ * Schema da confirmação de presença (RSVP) pelo link público do convite.
+ */
+exports.rsvpCreateSchema = zod_1.z.object({
+    guestName: zod_1.z.string().min(1, 'Nome é obrigatório').max(100),
+    attending: zod_1.z.boolean(),
+    companions: zod_1.z.number().int().min(0).max(20).default(0),
+    message: zod_1.z.string().max(500).optional().nullable(),
+});
 /**
  * Schema para item de pedido (carta ou produto).
  */
