@@ -1,4 +1,17 @@
-import type { LetterStatus, OrderStatus, WritingMode, DeliveryMode, Role, LetterKind } from 'cartas-shared';
+import type { LetterStatus, OrderStatus, WritingMode, DeliveryMode, Role, LetterKind, GuestStatus } from 'cartas-shared';
+
+export function guestStatusLabel(status: GuestStatus): string {
+  switch (status) {
+    case 'confirmed':
+      return 'Confirmado';
+    case 'declined':
+      return 'Não vai';
+    case 'pending':
+      return 'Pendente';
+    default:
+      return status;
+  }
+}
 
 export function kindLabel(kind: LetterKind): string {
   return kind === 'invitation' ? 'Convite' : 'Carta';

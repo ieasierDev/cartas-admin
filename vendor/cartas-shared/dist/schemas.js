@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.changePasswordSchema = exports.loginSchema = exports.registerSchema = exports.blogPostCreateSchema = exports.productCreateSchema = exports.orderCreateSchema = exports.rsvpCreateSchema = exports.letterUpdateSchema = exports.letterCreateSchema = void 0;
+exports.changePasswordSchema = exports.loginSchema = exports.registerSchema = exports.blogPostCreateSchema = exports.productCreateSchema = exports.orderCreateSchema = exports.guestImportTextSchema = exports.guestCreateSchema = exports.rsvpCreateSchema = exports.letterUpdateSchema = exports.letterCreateSchema = void 0;
 const zod_1 = require("zod");
 const palette_1 = require("./palette");
 const fonts_1 = require("./fonts");
@@ -74,9 +74,19 @@ const letterBaseSchema = zod_1.z.object({
 });
 /**
  * Schema para criação de carta ou convite. No convite, os dados do evento
- * (título, data/hora, local e anfitriões) são obrigatórios.
+ * (título, data/hora, local e anfitriões) são obrigatórios. No modo autoral
+ * a fonte é restrita a Bastão ou Cursiva (sem escolha, a API usa Cursiva).
  */
 exports.letterCreateSchema = letterBaseSchema.superRefine((data, ctx) => {
+    if (data.writingMode === 'authorial' &&
+        data.fontFamily &&
+        !fonts_1.AUTHORIAL_FONT_KEYS.includes(data.fontFamily)) {
+        ctx.addIssue({
+            code: zod_1.z.ZodIssueCode.custom,
+            path: ['fontFamily'],
+            message: 'No modo autoral, a fonte deve ser Bastão ou Cursiva.',
+        });
+    }
     if (data.kind !== 'invitation')
         return;
     if (!data.eventTitle?.trim()) {
@@ -98,12 +108,31 @@ exports.letterCreateSchema = letterBaseSchema.superRefine((data, ctx) => {
 exports.letterUpdateSchema = letterBaseSchema.partial();
 /**
  * Schema da confirmação de presença (RSVP) pelo link público do convite.
+ * guestToken (opcional) identifica o convidado da lista no link individual;
+ * token inválido é tratado como link genérico, sem erro.
  */
 exports.rsvpCreateSchema = zod_1.z.object({
     guestName: zod_1.z.string().min(1, 'Nome é obrigatório').max(100),
     attending: zod_1.z.boolean(),
     companions: zod_1.z.number().int().min(0).max(20).default(0),
     message: zod_1.z.string().max(500).optional().nullable(),
+    guestToken: zod_1.z.string().max(128).optional().nullable(),
+});
+/**
+ * Schema para adicionar um convidado manualmente à lista do convite.
+ */
+exports.guestCreateSchema = zod_1.z.object({
+    name: zod_1.z.string().trim().min(2, 'Nome deve ter pelo menos 2 caracteres').max(120),
+    email: zod_1.z.string().trim().email('E-mail inválido').max(160).optional().nullable(),
+    phone: zod_1.z.string().trim().min(8, 'Telefone inválido').max(30).optional().nullable(),
+    companionsAllowed: zod_1.z.number().int().min(0).max(20).default(0),
+});
+/**
+ * Schema da importação de convidados por texto colado (um por linha).
+ * A importação por arquivo (.csv/.txt/.xlsx) usa multipart no mesmo endpoint.
+ */
+exports.guestImportTextSchema = zod_1.z.object({
+    text: zod_1.z.string().min(1, 'Cole a lista de convidados.').max(200_000),
 });
 /**
  * Schema para item de pedido (carta ou produto).

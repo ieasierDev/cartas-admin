@@ -63,8 +63,10 @@ export type CardColor = 'vermelho' | 'rosa' | 'amarelo' | 'azul' | 'verde' | 'br
 export type ColorKey = CardColor | 'marfim' | 'bege' | 'cinza' | 'dourado' | 'prateado' | 'vinho';
 /**
  * Fontes curadas para o texto da carta/convite (fonts.ts).
+ * No modo autoral a escolha é restrita a 'bastao' e 'cursiva'
+ * (AUTHORIAL_FONT_KEYS em fonts.ts); IA e híbrido aceitam todas.
  */
-export type FontKey = 'classica' | 'elegante' | 'manuscrita' | 'moderna' | 'maquina';
+export type FontKey = 'classica' | 'elegante' | 'manuscrita' | 'moderna' | 'maquina' | 'bastao' | 'cursiva';
 /**
  * Tipo de correspondência.
  * - letter: carta
@@ -162,12 +164,68 @@ export interface Rsvp {
     id: UUID;
     tenantId: UUID;
     letterId: UUID;
+    /** Convidado da lista ligado a esta confirmação (link individual), se houver. */
+    guestId?: UUID | null;
     guestName: string;
     attending: boolean;
     /** Número de acompanhantes (além do próprio convidado). */
     companions: number;
     message?: string | null;
     createdAt: Date;
+}
+/**
+ * Status de um convidado na lista do convite.
+ * - pending: ainda não respondeu
+ * - confirmed: confirmou presença
+ * - declined: avisou que não vai
+ */
+export type GuestStatus = 'pending' | 'confirmed' | 'declined';
+/**
+ * Convidado da lista de um convite (importado por arquivo/texto colado ou
+ * adicionado manualmente). Cada convidado tem um token próprio para o link
+ * individual de RSVP (/convite/:token?convidado=:guestToken).
+ */
+export interface InvitationGuest {
+    id: UUID;
+    tenantId: UUID;
+    letterId: UUID;
+    name: string;
+    email?: string | null;
+    phone?: string | null;
+    /** Quantos acompanhantes este convidado pode levar (além dele). */
+    companionsAllowed: number;
+    status: GuestStatus;
+    /** Acompanhantes confirmados na resposta (0 enquanto pendente/recusado). */
+    companions: number;
+    message?: string | null;
+    /** Token não adivinhável do link individual de RSVP. */
+    token: string;
+    /** Quando o convidado respondeu (nulo enquanto pendente). */
+    respondedAt?: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+}
+/** Erro de uma linha na importação da lista de convidados. */
+export interface GuestImportError {
+    /** Linha do arquivo/texto (1-based). */
+    line: number;
+    reason: string;
+}
+/**
+ * Resumo da importação da lista de convidados (sucesso parcial permitido):
+ * quantos entraram, quantos foram ignorados (duplicados) e os erros por linha.
+ */
+export interface GuestImportResult {
+    imported: number;
+    skipped: number;
+    errors: GuestImportError[];
+}
+/** Contadores da lista de convidados de um convite. */
+export interface GuestSummary {
+    total: number;
+    confirmed: number;
+    declined: number;
+    pending: number;
 }
 /**
  * Visão pública do convite (página /convite/:token): só o que o convidado
@@ -186,6 +244,15 @@ export interface PublicInvitation {
     envelopeColor: ColorKey | null;
     fontFamily: FontKey | null;
     status: LetterStatus;
+    /**
+     * Convidado identificado pelo link individual (?convidado=:guestToken):
+     * pré-preenche o formulário. Nulo no link genérico ou token inválido.
+     */
+    guest?: {
+        name: string;
+        companionsAllowed: number;
+        status: GuestStatus;
+    } | null;
 }
 /**
  * Status de um pedido (order).

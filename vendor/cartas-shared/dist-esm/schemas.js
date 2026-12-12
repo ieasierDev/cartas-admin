@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { COLOR_KEYS } from './palette';
-import { FONT_KEYS } from './fonts';
+import { FONT_KEYS, AUTHORIAL_FONT_KEYS } from './fonts';
 /**
  * Schema base da correspondência (carta ou convite).
  * Campos obrigatórios: title, theme, recipientName, recipientRelation, sentiment, tone,
@@ -71,9 +71,19 @@ const letterBaseSchema = z.object({
 });
 /**
  * Schema para criação de carta ou convite. No convite, os dados do evento
- * (título, data/hora, local e anfitriões) são obrigatórios.
+ * (título, data/hora, local e anfitriões) são obrigatórios. No modo autoral
+ * a fonte é restrita a Bastão ou Cursiva (sem escolha, a API usa Cursiva).
  */
 export const letterCreateSchema = letterBaseSchema.superRefine((data, ctx) => {
+    if (data.writingMode === 'authorial' &&
+        data.fontFamily &&
+        !AUTHORIAL_FONT_KEYS.includes(data.fontFamily)) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['fontFamily'],
+            message: 'No modo autoral, a fonte deve ser Bastão ou Cursiva.',
+        });
+    }
     if (data.kind !== 'invitation')
         return;
     if (!data.eventTitle?.trim()) {
@@ -95,12 +105,31 @@ export const letterCreateSchema = letterBaseSchema.superRefine((data, ctx) => {
 export const letterUpdateSchema = letterBaseSchema.partial();
 /**
  * Schema da confirmação de presença (RSVP) pelo link público do convite.
+ * guestToken (opcional) identifica o convidado da lista no link individual;
+ * token inválido é tratado como link genérico, sem erro.
  */
 export const rsvpCreateSchema = z.object({
     guestName: z.string().min(1, 'Nome é obrigatório').max(100),
     attending: z.boolean(),
     companions: z.number().int().min(0).max(20).default(0),
     message: z.string().max(500).optional().nullable(),
+    guestToken: z.string().max(128).optional().nullable(),
+});
+/**
+ * Schema para adicionar um convidado manualmente à lista do convite.
+ */
+export const guestCreateSchema = z.object({
+    name: z.string().trim().min(2, 'Nome deve ter pelo menos 2 caracteres').max(120),
+    email: z.string().trim().email('E-mail inválido').max(160).optional().nullable(),
+    phone: z.string().trim().min(8, 'Telefone inválido').max(30).optional().nullable(),
+    companionsAllowed: z.number().int().min(0).max(20).default(0),
+});
+/**
+ * Schema da importação de convidados por texto colado (um por linha).
+ * A importação por arquivo (.csv/.txt/.xlsx) usa multipart no mesmo endpoint.
+ */
+export const guestImportTextSchema = z.object({
+    text: z.string().min(1, 'Cole a lista de convidados.').max(200_000),
 });
 /**
  * Schema para item de pedido (carta ou produto).

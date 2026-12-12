@@ -1,4 +1,4 @@
-import type { FontKey } from './types';
+import type { FontKey, WritingMode } from './types';
 /**
  * Fontes curadas para o texto da carta/convite.
  *
@@ -27,6 +27,22 @@ export declare const FONT_OPTIONS: FontOption[];
 export declare const FONT_KEYS: [FontKey, ...FontKey[]];
 /** Fonte padrão quando o cliente não escolhe. */
 export declare const DEFAULT_FONT: FontKey;
+/**
+ * Fontes permitidas no modo autoral: só Bastão (letra de forma) ou Cursiva
+ * (letra manuscrita). Nos modos IA e híbrido valem todas as fontes curadas.
+ */
+export declare const AUTHORIAL_FONT_KEYS: FontKey[];
+/** Fonte padrão do modo autoral quando o cliente não escolhe. */
+export declare const DEFAULT_AUTHORIAL_FONT: FontKey;
+/** Opções de fonte disponíveis para um modo de escrita. */
+export declare function fontOptionsForWritingMode(mode: WritingMode): FontOption[];
+/** Verdadeiro se a fonte pode ser usada no modo de escrita. */
+export declare function isFontAllowedForWritingMode(mode: WritingMode, key: string | null | undefined): boolean;
+/**
+ * Fonte efetiva ao trocar de modo: no autoral, fonte fora de Bastão/Cursiva
+ * vira Cursiva; nos demais modos a fonte atual é mantida.
+ */
+export declare function fontForWritingMode(mode: WritingMode, current: FontKey): FontKey;
 /** Busca uma fonte pela chave; retorna undefined se não existir. */
 export declare function fontByKey(key: string | null | undefined): FontOption | undefined;
 /** Verdadeiro se a chave pertence à lista de fontes. */

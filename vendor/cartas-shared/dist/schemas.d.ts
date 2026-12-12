@@ -1,7 +1,8 @@
 import { z } from 'zod';
 /**
  * Schema para criação de carta ou convite. No convite, os dados do evento
- * (título, data/hora, local e anfitriões) são obrigatórios.
+ * (título, data/hora, local e anfitriões) são obrigatórios. No modo autoral
+ * a fonte é restrita a Bastão ou Cursiva (sem escolha, a API usa Cursiva).
  */
 export declare const letterCreateSchema: z.ZodEffects<z.ZodObject<{
     /** Tipo de correspondência: carta (padrão) ou convite de evento. */
@@ -311,22 +312,57 @@ export declare const letterUpdateSchema: z.ZodObject<{
 }>;
 /**
  * Schema da confirmação de presença (RSVP) pelo link público do convite.
+ * guestToken (opcional) identifica o convidado da lista no link individual;
+ * token inválido é tratado como link genérico, sem erro.
  */
 export declare const rsvpCreateSchema: z.ZodObject<{
     guestName: z.ZodString;
     attending: z.ZodBoolean;
     companions: z.ZodDefault<z.ZodNumber>;
     message: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+    guestToken: z.ZodNullable<z.ZodOptional<z.ZodString>>;
 }, "strip", z.ZodTypeAny, {
     guestName: string;
     attending: boolean;
     companions: number;
     message?: string | null | undefined;
+    guestToken?: string | null | undefined;
 }, {
     guestName: string;
     attending: boolean;
     message?: string | null | undefined;
     companions?: number | undefined;
+    guestToken?: string | null | undefined;
+}>;
+/**
+ * Schema para adicionar um convidado manualmente à lista do convite.
+ */
+export declare const guestCreateSchema: z.ZodObject<{
+    name: z.ZodString;
+    email: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+    phone: z.ZodNullable<z.ZodOptional<z.ZodString>>;
+    companionsAllowed: z.ZodDefault<z.ZodNumber>;
+}, "strip", z.ZodTypeAny, {
+    name: string;
+    companionsAllowed: number;
+    email?: string | null | undefined;
+    phone?: string | null | undefined;
+}, {
+    name: string;
+    email?: string | null | undefined;
+    phone?: string | null | undefined;
+    companionsAllowed?: number | undefined;
+}>;
+/**
+ * Schema da importação de convidados por texto colado (um por linha).
+ * A importação por arquivo (.csv/.txt/.xlsx) usa multipart no mesmo endpoint.
+ */
+export declare const guestImportTextSchema: z.ZodObject<{
+    text: z.ZodString;
+}, "strip", z.ZodTypeAny, {
+    text: string;
+}, {
+    text: string;
 }>;
 /**
  * Schema para criação de pedido.
@@ -507,6 +543,8 @@ export declare const changePasswordSchema: z.ZodObject<{
 export type LetterCreateInput = z.infer<typeof letterCreateSchema>;
 export type LetterUpdateInput = z.infer<typeof letterUpdateSchema>;
 export type RsvpCreateInput = z.infer<typeof rsvpCreateSchema>;
+export type GuestCreateInput = z.infer<typeof guestCreateSchema>;
+export type GuestImportTextInput = z.infer<typeof guestImportTextSchema>;
 export type OrderCreateInput = z.infer<typeof orderCreateSchema>;
 export type ProductCreateInput = z.infer<typeof productCreateSchema>;
 export type BlogPostCreateInput = z.infer<typeof blogPostCreateSchema>;

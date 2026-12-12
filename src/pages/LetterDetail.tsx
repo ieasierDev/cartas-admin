@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../lib/api';
-import type { Letter, Rsvp } from 'cartas-shared';
-import { letterStatusLabel, writingModeLabel, deliveryModeLabel, kindLabel } from '../lib/labels';
+import type { Letter, Rsvp, InvitationGuest } from 'cartas-shared';
+import { letterStatusLabel, writingModeLabel, deliveryModeLabel, kindLabel, guestStatusLabel } from '../lib/labels';
 import { sentimentLabel, suggestColorForSentiment, colorHex, colorLabel, fontByKey, fontLabel } from '../lib/shared';
 
 export default function LetterDetail() {
   const { id } = useParams<{ id: string }>();
   // A API de admin inclui o usuário da conta (nome/e-mail) junto com a carta.
-  const [letter, setLetter] = useState<(Letter & { user?: { id: string; name: string; email: string }; rsvps?: Rsvp[] }) | null>(null);
+  const [letter, setLetter] = useState<(Letter & { user?: { id: string; name: string; email: string }; rsvps?: Rsvp[]; guests?: InvitationGuest[]; guestCount?: number }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -265,6 +265,51 @@ export default function LetterDetail() {
                         <span className="text-sm text-gray-500">{formatDate(rsvp.createdAt)}</span>
                       </div>
                       {rsvp.message && <p className="mt-1 text-sm text-gray-700">{rsvp.message}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })()}
+
+        {letter.kind === 'invitation' && (() => {
+          const guests = letter.guests ?? [];
+          const confirmed = guests.filter((g) => g.status === 'confirmed');
+          const declined = guests.filter((g) => g.status === 'declined');
+          const pending = guests.filter((g) => g.status === 'pending');
+          return (
+            <div className="p-6 border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900 mb-3">Lista de convidados</h3>
+              <p className="text-sm text-gray-700 mb-4">
+                {guests.length} convidado{guests.length !== 1 ? 's' : ''} · {confirmed.length} confirmado{confirmed.length !== 1 ? 's' : ''} · {declined.length} não {declined.length === 1 ? 'vai' : 'vão'} · {pending.length} pendente{pending.length !== 1 ? 's' : ''}
+              </p>
+              {guests.length === 0 ? (
+                <p className="text-gray-500 text-sm">Nenhum convidado importado ainda.</p>
+              ) : (
+                <ul className="divide-y divide-gray-200">
+                  {guests.map((guest) => (
+                    <li key={guest.id} className="py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-gray-900">{guest.name}</span>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${guest.status === 'confirmed' ? 'bg-green-100 text-green-800' : guest.status === 'declined' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`}>
+                          {guestStatusLabel(guest.status)}
+                        </span>
+                        <span className="text-sm text-gray-600">
+                          {guest.status === 'confirmed'
+                            ? `${guest.companions} acompanhante${guest.companions !== 1 ? 's' : ''}`
+                            : `pode levar ${guest.companionsAllowed}`}
+                        </span>
+                        {guest.respondedAt && (
+                          <span className="text-sm text-gray-500">{formatDate(guest.respondedAt)}</span>
+                        )}
+                      </div>
+                      {(guest.email || guest.phone) && (
+                        <p className="mt-1 text-sm text-gray-600">
+                          {[guest.email, guest.phone].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                      {guest.message && <p className="mt-1 text-sm text-gray-700">{guest.message}</p>}
                     </li>
                   ))}
                 </ul>
